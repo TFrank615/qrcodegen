@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom QR Studio</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Roboto+Slab:wght@400;700&family=Pacifico&family=Fira+Code:wght@400;700&family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            margin-top: -6px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #e5e7eb;
+            border-radius: 2px;
+        }
+        .preview-pattern {
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg">
+                    <i class="fa-solid fa-qrcode text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight text-slate-900">QR Studio</h1>
+            </div>
+            <a href="#" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500">v1.2.0</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Controls Section -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Input Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-link text-indigo-500"></i> Content
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="relative">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Data URL / Text</label>
+                            <input type="text" id="qr-text" placeholder="https://yourwebsite.com" 
+                                class="w-full pl-4 pr-12 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none"
+                                value="https://example.com">
+                            <div class="absolute right-4 top-9 text-slate-400 text-sm" id="char-count">19</div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Optional Title</label>
+                            <input type="text" id="title-text" placeholder="Scan Me" 
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none">
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">Enter a URL, text, or email address.</p>
+                </div>
+
+                <!-- Appearance Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-palette text-pink-500"></i> Appearance
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">QR Color</label>
+                            <div class="flex items-center gap-3 p-2 border border-slate-200 rounded-lg">
+                                <input type="color" id="color-dark" value="#000000" class="w-8 h-8 rounded cursor-pointer border-0 p-0">
+                                <span id="hex-dark" class="text-sm font-mono text-slate-500">#000000</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Background Control -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="block text-sm font-medium text-slate-700">Background</label>
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
+                                     <input type="checkbox" id="bg-transparent" class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300">
+                                     <span class="text-xs text-slate-500">Transparent</span>
+                                </label>
+                            </div>
+                            <div class="flex items-center gap-3 p-2 border border-slate-200 rounded-lg transition-all duration-200" id="bg-color-wrapper">
+                                <input type="color" id="color-light" value="#ffffff" class="w-8 h-8 rounded cursor-pointer border-0 p-0">
+                                <span id="hex-light" class="text-sm font-mono text-slate-500">#ffffff</span>
+                            </div>
+                        </div>
+
+                         <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Title Color</label>
+                            <div class="flex items-center gap-3 p-2 border border-slate-200 rounded-lg">
+                                <input type="color" id="color-title" value="#000000" class="w-8 h-8 rounded cursor-pointer border-0 p-0">
+                                <span id="hex-title" class="text-sm font-mono text-slate-500">#000000</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 mb-6">
+                        <!-- Font Selection -->
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Title Font</label>
+                            <div class="grid grid-cols-1 gap-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <!-- Dropdown -->
+                                    <div class="relative">
+                                        <select id="title-font" class="w-full p-3 border border-slate-200 rounded-xl bg-white text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none appearance-none">
+                                            <optgroup label="Fancy Web Fonts">
+                                                <option value="Inter">Inter (Clean Modern)</option>
+                                                <option value="Roboto Slab">Roboto Slab (Serif)</option>
+                                                <option value="Pacifico">Pacifico (Handwritten)</option>
+                                                <option value="Fira Code">Fira Code (Coding/Mono)</option>
+                                                <option value="Oswald">Oswald (Tall/Bold)</option>
+                                            </optgroup>
+                                            <optgroup label="Standard Sans-Serif">
+                                                <option value="Arial">Arial</option>
+                                                <option value="Arial Black">Arial Black</option>
+                                                <option value="Verdana">Verdana</option>
+                                                <option value="Tahoma">Tahoma</option>
+                                                <option value="Trebuchet MS">Trebuchet MS</option>
+                                                <option value="Impact">Impact</option>
+                                                <option value="Segoe UI">Segoe UI (Windows)</option>
+                                                <option value="Helvetica">Helvetica (Mac)</option>
+                                            </optgroup>
+                                            <optgroup label="Standard Serif">
+                                                <option value="Times New Roman">Times New Roman</option>
+                                                <option value="Georgia">Georgia</option>
+                                                <option value="Garamond">Garamond</option>
+                                                <option value="Palatino Linotype">Palatino</option>
+                                            </optgroup>
+                                            <optgroup label="Fun / Other">
+                                                <option value="Comic Sans MS">Comic Sans MS</option>
+                                                <option value="Courier New">Courier New</option>
+                                                <option value="Brush Script MT">Brush Script MT</option>
+                                                <option value="Lucida Console">Lucida Console</option>
+                                            </optgroup>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                                        </div>
+                                    </div>
+                                    <!-- System Font Input -->
+                                    <div>
+                                        <input type="text" id="custom-font" placeholder="Or type specific font name..." 
+                                            class="w-full p-3 border border-slate-200 rounded-xl bg-white text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none placeholder:text-slate-400">
+                                    </div>
+                                </div>
+
+                                <!-- Upload Custom Font -->
+                                <div class="flex items-center gap-3 p-3 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+                                    <div class="bg-white p-2 rounded-lg shadow-sm text-slate-500">
+                                        <i class="fa-solid fa-font"></i>
+                                    </div>
+                                    <div class="flex-grow overflow-hidden">
+                                        <label for="font-file-input" class="cursor-pointer">
+                                            <span class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Upload local font file</span>
+                                            <span class="text-xs text-slate-400 block truncate" id="font-file-name">Supports .ttf, .otf, .woff</span>
+                                        </label>
+                                        <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2" class="hidden">
+                                    </div>
+                                    <button id="clear-font-btn" class="hidden text-xs text-red-500 font-medium hover:text-red-600 whitespace-nowrap px-2">Clear</button>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">Priority: Uploaded File > Typed Name > Dropdown Selection</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <label class="text-sm font-medium text-slate-700">Resolution (px)</label>
+                                <span id="size-val" class="text-sm text-slate-500">300px</span>
+                            </div>
+                            <input type="range" id="size-slider" min="100" max="1000" step="50" value="300" class="w-full">
+                        </div>
+                        
+                         <div>
+                            <div class="flex justify-between mb-1">
+                                <label class="text-sm font-medium text-slate-700">Title Size (px)</label>
+                                <span id="title-size-val" class="text-sm text-slate-500">24px</span>
+                            </div>
+                            <input type="range" id="title-size-slider" min="12" max="80" step="1" value="24" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logo Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-image text-emerald-500"></i> Logo Overlay
+                    </h2>
+                    
+                    <div class="mb-6">
+                        <label for="logo-input" class="block w-full cursor-pointer">
+                            <div class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center" id="upload-placeholder">
+                                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-slate-400 mb-2"></i>
+                                    <p class="text-sm text-slate-500"><span class="font-semibold">Click to upload</span> logo</p>
+                                    <p class="text-xs text-slate-400">PNG or JPG (Transparent recommended)</p>
+                                </div>
+                                <div class="hidden flex flex-col items-center" id="file-info">
+                                    <p class="text-sm font-semibold text-indigo-600" id="filename">logo.png</p>
+                                    <button type="button" id="remove-logo" class="text-xs text-red-500 mt-2 hover:underline">Remove Logo</button>
+                                </div>
+                            </div>
+                            <input type="file" id="logo-input" accept="image/*" class="sr-only" />
+                        </label>
+                    </div>
+
+                    <div class="space-y-4 opacity-50 pointer-events-none transition-opacity" id="logo-controls">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <label class="text-sm font-medium text-slate-700">Logo Size</label>
+                                <span id="logo-size-val" class="text-sm text-slate-500">20%</span>
+                            </div>
+                            <input type="range" id="logo-size-slider" min="10" max="30" step="1" value="20" class="w-full">
+                            <p class="text-xs text-orange-500 mt-1"><i class="fa-solid fa-triangle-exclamation"></i> Large logos may make the QR unreadable.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Preview Section -->
+            <div class="lg:col-span-5">
+                <div class="sticky top-24">
+                    <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-50 px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                            <h3 class="font-semibold text-slate-700">Live Preview</h3>
+                            <span class="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded-full">Active</span>
+                        </div>
+                        
+                        <div class="p-8 flex flex-col items-center justify-center bg-slate-50 preview-pattern min-h-[400px]">
+                            <div class="bg-white/80 backdrop-blur-sm p-4 rounded-xl shadow-sm border border-slate-200">
+                                <!-- The Main Canvas -->
+                                <canvas id="qr-canvas" class="max-w-full h-auto"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="p-6 bg-white border-t border-slate-100">
+                            <button id="download-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-all transform hover:-translate-y-0.5 shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-download"></i> Download PNG
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Instructions -->
+                    <div class="mt-6 bg-blue-50 text-blue-800 p-4 rounded-xl text-sm border border-blue-100">
+                        <p class="font-semibold mb-1"><i class="fa-solid fa-circle-info mr-1"></i> Quick Tip</p>
+                        <p class="opacity-80">Always test your QR code with a phone camera before printing or sharing it, especially if using a custom logo.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-8">
+        <div class="container mx-auto px-4 text-center text-slate-500 text-sm">
+            <p>tfranklin@615it.com for any Suggestions!</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- Element References ---
+        const qrText = document.getElementById('qr-text');
+        const titleText = document.getElementById('title-text'); 
+        const titleFont = document.getElementById('title-font'); 
+        const customFont = document.getElementById('custom-font'); 
+        
+        // Font Upload Refs
+        const fontFileInput = document.getElementById('font-file-input');
+        const fontFileName = document.getElementById('font-file-name');
+        const clearFontBtn = document.getElementById('clear-font-btn');
+        
+        const colorDark = document.getElementById('color-dark');
+        const colorLight = document.getElementById('color-light');
+        const colorTitle = document.getElementById('color-title');
+        const bgTransparent = document.getElementById('bg-transparent'); 
+        const bgColorWrapper = document.getElementById('bg-color-wrapper'); 
+        
+        const sizeSlider = document.getElementById('size-slider');
+        const titleSizeSlider = document.getElementById('title-size-slider'); 
+        
+        const logoInput = document.getElementById('logo-input');
+        const logoSizeSlider = document.getElementById('logo-size-slider');
+        const canvas = document.getElementById('qr-canvas');
+        const downloadBtn = document.getElementById('download-btn');
+        const charCount = document.getElementById('char-count');
+        
+        // Label Refs
+        const hexDark = document.getElementById('hex-dark');
+        const hexLight = document.getElementById('hex-light');
+        const hexTitle = document.getElementById('hex-title'); 
+        const sizeVal = document.getElementById('size-val');
+        const titleSizeVal = document.getElementById('title-size-val'); 
+        const logoSizeVal = document.getElementById('logo-size-val');
+        
+        // Logo UI Refs
+        const logoControls = document.getElementById('logo-controls');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const fileInfo = document.getElementById('file-info');
+        const filenameDisplay = document.getElementById('filename');
+        const removeLogoBtn = document.getElementById('remove-logo');
+
+        // --- State ---
+        let logoImage = null; 
+        let uploadedFontFamily = null;
+
+        // --- Initialization ---
+        let qr = new QRious({
+            value: 'https://example.com',
+            size: 300,
+            level: 'H' 
+        });
+
+        // --- Core Function: Draw ---
+        function draw() {
+            // 1. Values
+            const size = parseInt(sizeSlider.value);
+            const dark = colorDark.value;
+            const light = colorLight.value;
+            const isTransparent = bgTransparent.checked; 
+            const text = qrText.value || ' ';
+            
+            // Title Values
+            const tText = titleText.value;
+            const tSize = parseInt(titleSizeSlider.value);
+            const tColor = colorTitle.value;
+            
+            // Font Selection Logic:
+            // 1. Uploaded Font (Highest Priority)
+            // 2. Typed System Font
+            // 3. Dropdown Selection (Lowest Priority)
+            const tFontSystem = customFont.value.trim();
+            const tFontWeb = titleFont.value;
+            
+            let finalFontFamily = tFontWeb;
+            
+            if (uploadedFontFamily) {
+                finalFontFamily = uploadedFontFamily;
+            } else if (tFontSystem) {
+                finalFontFamily = tFontSystem;
+            }
+            
+            const tPadding = tText ? 20 : 0; 
+
+            // 2. Update Qrious (Base QR)
+            qr.set({
+                value: text,
+                size: size,
+                foreground: dark,
+                background: isTransparent ? 'transparent' : light, 
+                level: 'H'
+            });
+
+            // 3. Setup Main Canvas Geometry
+            const ctx = canvas.getContext('2d');
+            const titleBlockHeight = tText ? (tSize * 1.5) : 0;
+            
+            canvas.width = size;
+            canvas.height = size + titleBlockHeight + (tText ? tPadding : 0);
+
+            // 4. Handle Canvas Background
+            if (isTransparent) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            } else {
+                ctx.fillStyle = light;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            // 5. Draw Title
+            if (tText) {
+                ctx.fillStyle = tColor;
+                
+                // Font Logic: 
+                let fontWeight = 'bold';
+                // If we are using the uploaded font, we usually just want 'normal' weight unless it's a variable font,
+                // but 'bold' is a safe default for titles. 
+                // Pacifico is an exception in our preset list.
+                if (!uploadedFontFamily && !tFontSystem && tFontWeb === 'Pacifico') fontWeight = '400';
+                
+                ctx.font = `${fontWeight} ${tSize}px '${finalFontFamily}', sans-serif`;
+                
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(tText, size / 2, titleBlockHeight / 2 + 5); 
+            }
+
+            // 6. Draw QR Code
+            const qrOffsetY = tText ? (titleBlockHeight + tPadding) : 0;
+            ctx.drawImage(qr.canvas, 0, qrOffsetY);
+
+            // 7. Draw Logo if exists
+            if (logoImage) {
+                const logoPercent = parseInt(logoSizeSlider.value) / 100;
+                const logoW = size * logoPercent;
+                const logoH = (logoImage.height / logoImage.width) * logoW;
+                
+                const x = (size - logoW) / 2;
+                const y = qrOffsetY + ((size - logoH) / 2); 
+
+                // Handle Logo Background / Clear Zone
+                const padding = size * 0.01; 
+                
+                if (isTransparent) {
+                    ctx.globalCompositeOperation = "destination-out";
+                    ctx.fillStyle = "rgba(0,0,0,1)"; 
+                    ctx.fillRect(x - padding, y - padding, logoW + (padding * 2), logoH + (padding * 2));
+                    ctx.globalCompositeOperation = "source-over";
+                } else {
+                    ctx.fillStyle = light;
+                    ctx.fillRect(x - padding, y - padding, logoW + (padding * 2), logoH + (padding * 2));
+                }
+
+                ctx.drawImage(logoImage, x, y, logoW, logoH);
+            }
+        }
+
+        // --- Event Listeners ---
+
+        // Font Upload Logic
+        fontFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Create a unique name for the font so we don't collide
+            const fontName = 'UploadedFont_' + Date.now();
+            
+            try {
+                const buffer = await file.arrayBuffer();
+                const font = new FontFace(fontName, buffer);
+                await font.load();
+                document.fonts.add(font);
+                
+                // Set state
+                uploadedFontFamily = fontName;
+                
+                // Update UI
+                fontFileName.innerText = `Active: ${file.name}`;
+                fontFileName.classList.add('text-emerald-600', 'font-semibold');
+                fontFileName.classList.remove('text-slate-400');
+                clearFontBtn.classList.remove('hidden');
+                
+                // Clear other font inputs to avoid confusion (optional, but good UX)
+                customFont.value = ''; 
+                
+                draw();
+            } catch (err) {
+                console.error("Font loading failed:", err);
+                fontFileName.innerText = "Error loading font file";
+                fontFileName.classList.add('text-red-500');
+            }
+        });
+
+        clearFontBtn.addEventListener('click', () => {
+            uploadedFontFamily = null;
+            fontFileInput.value = ''; // Reset input
+            
+            // Reset UI
+            fontFileName.innerText = "Supports .ttf, .otf, .woff";
+            fontFileName.classList.remove('text-emerald-600', 'font-semibold', 'text-red-500');
+            fontFileName.classList.add('text-slate-400');
+            clearFontBtn.classList.add('hidden');
+            
+            draw();
+        });
+
+
+        // Inputs
+        qrText.addEventListener('input', () => {
+            charCount.innerText = qrText.value.length;
+            draw();
+        });
+        titleText.addEventListener('input', draw); 
+        titleFont.addEventListener('change', draw); 
+        customFont.addEventListener('input', draw); 
+
+        // Colors
+        colorDark.addEventListener('input', (e) => {
+            hexDark.innerText = e.target.value;
+            draw();
+        });
+        colorLight.addEventListener('input', (e) => {
+            hexLight.innerText = e.target.value;
+            draw();
+        });
+        colorTitle.addEventListener('input', (e) => { 
+            hexTitle.innerText = e.target.value;
+            draw();
+        });
+        
+        // Background Transparency
+        bgTransparent.addEventListener('change', (e) => {
+            if(e.target.checked) {
+                bgColorWrapper.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                bgColorWrapper.classList.remove('opacity-40', 'pointer-events-none');
+            }
+            draw();
+        });
+
+        // Sliders
+        sizeSlider.addEventListener('input', (e) => {
+            sizeVal.innerText = e.target.value + 'px';
+            draw();
+        });
+        titleSizeSlider.addEventListener('input', (e) => { 
+            titleSizeVal.innerText = e.target.value + 'px';
+            draw();
+        });
+        logoSizeSlider.addEventListener('input', (e) => {
+            logoSizeVal.innerText = e.target.value + '%';
+            draw();
+        });
+
+        // Logo Upload
+        logoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        logoImage = img;
+                        uploadPlaceholder.classList.add('hidden');
+                        fileInfo.classList.remove('hidden');
+                        filenameDisplay.innerText = file.name.length > 20 ? file.name.substring(0, 20) + '...' : file.name;
+                        logoControls.classList.remove('opacity-50', 'pointer-events-none');
+                        draw();
+                    };
+                    img.src = evt.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Remove Logo
+        removeLogoBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            logoImage = null;
+            logoInput.value = '';
+            uploadPlaceholder.classList.remove('hidden');
+            fileInfo.classList.add('hidden');
+            logoControls.classList.add('opacity-50', 'pointer-events-none');
+            draw();
+        });
+
+        // Download
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'custom-qr-code.png';
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        // Initial Draw
+        document.fonts.ready.then(function () {
+           draw();
+        });
+
+    </script>
+</body>
+</html>
